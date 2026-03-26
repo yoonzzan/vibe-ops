@@ -1,0 +1,55 @@
+@startuml vibe-ops-userflow-mvp
+!theme plain
+skinparam ActivityBackgroundColor #F8F9FA
+skinparam ActivityBorderColor #333333
+
+title Vibe Ops MVP — 사용자 플로우
+
+start
+:`/` 접속;
+:칸반(13단계 컬럼) 로드;
+
+repeat
+  :다음에 할 일 선택;
+
+  if (새 서비스 등록?) then (예)
+    :「새 서비스」 클릭;
+    :이름·설명·(긴급도) 입력 후 저장;
+    if (성공?) then (예)
+      :카드가 기본 단계 컬럼에 표시;
+    else (아니오)
+      :오류 메시지 확인;
+    endif
+
+  elseif (칸반에서 단계만 바꿀까?) then (예)
+    :카드를 다른 컬럼으로 드래그 앤 드롭;
+    if (이동 성공?) then (예)
+      :컬럼·카드 위치 갱신;
+    else (아니오)
+      :이전 상태 유지 또는 안내;
+    endif
+
+  elseif (상세를 볼까?) then (예)
+    :카드 제목 클릭 → `/services/[id]`;
+    fork
+      :기본 정보·외부 링크 편집;
+    fork again
+      :체크리스트 추가·완료 토글;
+    fork again
+      :단계 변경 타임라인 확인;
+    fork again
+      :피드백 추가·목록 확인;
+    end fork
+    :필요 시 홈으로 돌아가기;
+  endif
+
+repeat while (계속 사용?) is (예)
+-> 아니오;
+stop
+
+legend right
+  |<#LightYellow>| MVP Phase 1 |
+  로그인 없음. GitHub·배포 연동은 이후 Phase.
+endlegend
+
+@enduml

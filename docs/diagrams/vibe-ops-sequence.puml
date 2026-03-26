@@ -1,0 +1,68 @@
+@startuml vibe-ops-sequence-mvp
+!theme plain
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+title Vibe Ops MVP — 주요 시퀀스 (Next.js + Supabase 옵션 A)
+
+actor "사용자" as U
+participant "브라우저\n(React)" as BR
+participant "Next.js\n(App Router)" as NX
+participant "Server Action\n(services.ts 등)" as SA
+participant "Supabase\n(PostgREST + RPC)" as SB
+database "PostgreSQL" as PG
+
+== 홈 `/` — 서비스 목록(칸반) ==
+U -> BR : 페이지 열기
+BR -> NX : GET `/` (RSC)
+NX -> SA : listServices()
+SA -> SB : REST SELECT `services`
+SB -> PG : SELECT *
+PG --> SB : rows
+SB --> SA : JSON
+SA --> NX : ServiceRow[]
+NX --> BR : HTML + RSC payload
+BR --> U : 칸반 표시
+
+== 새 서비스 등록 ==
+U -> BR : 「새 서비스」 입력·제출
+BR -> NX : Server Action 호출
+NX -> SA : createService(FormData)
+SA -> SB : REST INSERT `services`
+SB -> PG : INSERT (stage 기본 ideation)
+PG --> SB : ok + id
+SB --> SA
+SA -> NX : revalidatePath(`/`)
+SA --> BR : { ok, id }
+BR --> U : 토스트 / 목록 갱신
+
+== 칸반 단계 이동 (DnD) ==
+U -> BR : 카드를 다른 컬럼으로 드롭
+BR -> NX : moveServiceStage(id, toStage)
+NX -> SA : moveServiceStage()
+SA -> SB : RPC `move_service_stage`
+SB -> PG : 트랜잭션:\nUPDATE services +\nINSERT stage_history
+PG --> SB : commit
+SB --> SA
+SA -> NX : revalidatePath(`/`, `/services/[id]`)
+SA --> BR : { ok }
+BR --> U : UI 반영
+
+== 상세 `/services/[id]` ==
+U -> BR : 카드 제목 클릭
+BR -> NX : GET 상세 (RSC)
+NX -> SA : getService(id) / listStageHistory / checklists / feedbacks
+SA -> SB : SELECT (병렬 요청)
+SB -> PG : SELECT
+PG --> SB
+SB --> SA
+SA --> NX
+NX --> BR : 상세 UI
+BR --> U : 링크·체크리스트·타임라인·피드백
+
+note right of SA
+  **옵션 A**: `SUPABASE_SERVICE_ROLE_KEY`는
+  서버 전용. 브라우저는 키를 모름.
+end note
+
+@enduml

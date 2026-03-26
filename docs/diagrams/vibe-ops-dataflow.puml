@@ -1,0 +1,74 @@
+@startuml vibe-ops-dataflow-mvp
+!theme plain
+skinparam rectangle {
+  BackgroundColor<<trust>> #E8F4FD
+  BorderColor #1565C0
+}
+skinparam database {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+}
+
+title Vibe Ops MVP — 데이터 흐름·구조 (논리)
+
+rectangle "클라이언트 경계" as CLIENT {
+  rectangle "브라우저" as B {
+    card "UI\n(칸반·다이얼로그·상세)" as UI
+    note bottom of UI
+      **미보유**: service_role 키
+      **미보유**: DB 직접 연결
+    end note
+  }
+}
+
+rectangle "서버 경계 (Next.js)" as SERVER {
+  rectangle "App Router\nRSC / Server Actions" as AR
+  rectangle "Supabase 클라이언트\n`createServerClient()`" as SC
+  note bottom of SC
+    env: `NEXT_PUBLIC_SUPABASE_URL`
+    env: `SUPABASE_SERVICE_ROLE_KEY` (**서버 전용**)
+  end note
+}
+
+cloud "Supabase 프로젝트" as SUPA {
+  rectangle "PostgREST / RPC 게이트웨이" as GW
+  database "PostgreSQL" as PG {
+    together {
+      rectangle "services" as T1
+      rectangle "checklists" as T2
+      rectangle "stage_history" as T3
+      rectangle "feedbacks" as T4
+    }
+  }
+}
+
+UI -[#1565C0,bold]-> AR : **요청**\n(페이지·폼 제출)
+AR -[#1565C0,bold]-> SC : **호출**\n(쿼리·RPC)
+SC -[#1565C0,bold]-> GW : **HTTPS**\n(JWT: service_role)
+GW -[#2E7D32,bold]-> PG : **SQL**\n(RLS는 service_role 우회)
+
+PG -[#2E7D32,dashed]-> GW : rows / ok
+GW -[#1565C0,dashed]-> SC : JSON
+SC -[#1565C0,dashed]-> AR : 데이터
+AR -[#333333,dashed]-> UI : HTML·액션 결과
+
+T1 -[hidden]down- T2
+T2 -[hidden]down- T3
+T3 -[hidden]down- T4
+
+note as N1
+  **주요 쓰기 경로**
+  • INSERT `services` — 신규 등록
+  • RPC `move_service_stage` — 단계 변경 + 히스토리 (트랜잭션)
+  • INSERT/UPDATE `checklists`, `feedbacks`
+  • UPDATE `services` — 상세 메타
+end note
+
+N1 .. PG
+
+legend right
+  단방향 실선: 주요 **요청(쓰기·읽기)** 흐름
+  단방향 점선: **응답** 흐름
+endlegend
+
+@enduml
