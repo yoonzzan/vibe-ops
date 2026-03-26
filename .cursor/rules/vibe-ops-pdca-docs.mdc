@@ -1,0 +1,34 @@
+---
+description: Vibe Ops — PDCA 문서 경로, 구현 시 Design 동기화, Cursor에서 @ 참조
+alwaysApply: true
+---
+
+# Vibe Ops — 문서 기반 작업
+
+## 기본 기능(MVP 대시보드) 문서
+
+| 단계 | 경로 |
+|------|------|
+| PRD(요약) | `docs/00-pm/vibe-ops.prd.md` |
+| Plan | `docs/01-plan/features/mvp-dashboard.plan.md` |
+| Design(구현 기준) | `docs/02-design/features/mvp-dashboard.design.md` |
+| Gap 분석 | `docs/03-analysis/features/mvp-dashboard.analysis.md` |
+| 완료 보고 | `docs/04-report/features/mvp-dashboard.report.md` |
+| bkit·폴더 안내 | `docs/README.md` |
+
+장문 초안·워크플로 메모는 루트 `vibe-ops PRD.md`를 참고한다. 요구가 바뀌면 `docs/00-pm/vibe-ops.prd.md`와 맞춘다.
+
+## 구현할 때
+
+- **설계 문서를 우선한다.** 코드가 `mvp-dashboard.design.md`와 달라지면, 코드만 수정하지 말고 **같은 변경 세션에서 Design을 갱신**하거나, 차이를 짧게 정리해 사용자에게 확인한다.
+- **DB 스키마·RLS·공개 API·주요 화면/라우트**가 바뀌면 반드시 Design을 갱신한다. **범위·슬라이스 순서**가 바뀌면 Plan도 갱신한다.
+- **PRD와 충돌**하면 스스로 범위를 줄이지 말고, 사용자에게 한 번에 물어본다.
+
+## Cursor에서 효율적으로 쓰기
+
+- 긴 PRD 대신 **`@docs/02-design/features/mvp-dashboard.design.md`** 처럼 해당 단계 파일만 컨텍스트에 넣는다.
+- 슬라이스나 Phase 단위로 마무리할 때 **`mvp-dashboard.analysis.md`** 표를 최소 한 줄이라도 채운다.
+
+## 다른 기능을 추가할 때
+
+- 같은 패턴으로 `docs/01-plan/features/{기능}.plan.md` 등을 두고, 이 규칙의 파일명을 그 기능에 맞게 바꿔 참고한다.
